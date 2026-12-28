@@ -1,0 +1,27 @@
+{
+  "name": "html-md-reviewer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node app.js",
+    "test": "node --test test/*.test.js"
+  },
+  "bin": {
+    "docreview": "./cli.js"
+  },
+  "dependencies": {
+    "diff": "^10.0.1",
+    "markdown-it": "^14.4.1",
+    "mermaid": "^11.17.2",
+    "pdfjs-dist": "^5.7.284",
+    "sanitize-html": "^2.19.0"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "prettier": "^3.10.3"
+  }
+}

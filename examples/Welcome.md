@@ -21,3 +21,11 @@ Take a second look an hour later. The sky has turned while your landmark stayed 
 ## Share the story
 
 A drawing and a few lines of text are enough. Start with the one detail you want someone else to notice.
+
+### Observation routine
+
+```mermaid
+flowchart LR
+  A[Choose a landmark] --> B[Record a star]
+  B --> C[Compare an hour later]
+```

@@ -362,3 +362,47 @@ del {
     padding-top: 32px;
   }
 }
+#content label {
+  display: block;
+  font-weight: 600;
+  margin: 12px 0 6px;
+}
+#content input,
+#content select {
+  width: 100%;
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+}
+#content textarea {
+  font: 15px/1.5 system-ui;
+}
+#content pre {
+  max-height: 36vh;
+  overflow: auto;
+  font: 15px/1.6 system-ui;
+}
+#content details {
+  margin: 14px 0;
+}
+#content button {
+  margin: 5px 5px 5px 0;
+}
+#content .hint {
+  margin: 10px 0;
+  font-size: 14px;
+}
+iframe {
+  width: 100%;
+  height: 350px;
+  border: 0;
+  background: white;
+}
+@media (max-width: 480px) {
+  .brand {
+    display: none;
+  }
+  header button {
+    font-size: 12px;
+  }
+}

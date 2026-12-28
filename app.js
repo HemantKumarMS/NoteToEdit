@@ -8,7 +8,12 @@ import { promisify } from "node:util";
 import { Workspace, ensure } from "./workspace.js";
 import { diffWordsWithSpace } from "diff";
 const root = path.dirname(fileURLToPath(import.meta.url));
+import { ask } from "./ai.js";
+import { change } from "./edit.js";
 const assets = {
+  "/mermaid.js": "node_modules/mermaid/dist/mermaid.min.js",
+  "/diagram.html": "public/diagram.html",
+  "/diagram.js": "public/diagram.js",
   "/": "public/index.html",
   "/ui.js": "public/ui.js",
   "/style.css": "public/style.css",
@@ -35,6 +40,7 @@ async function choose(folder) {
 export async function serve(
   initial = path.join(root, "examples"),
   picker = choose,
+  assistant = ask,
 ) {
   const key = randomBytes(32).toString("hex");
   let w = new Workspace(initial),
@@ -52,7 +58,7 @@ export async function serve(
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
         "Content-Security-Policy":
-          "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; font-src 'self' data: blob:",
+          "default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; font-src 'self' data: blob:",
       });
       res.end(type === "application/json" ? JSON.stringify(out) : out);
     };
@@ -60,7 +66,7 @@ export async function serve(
       ensure("http://" + req.headers.host === origin, "Wrong host", 403);
       if (req.method === "GET" && Object.hasOwn(assets, req.url)) {
         let type =
-          req.url === "/"
+          req.url === "/" || req.url === "/diagram.html"
             ? "text/html"
             : req.url.endsWith(".css")
               ? "text/css"
@@ -105,6 +111,11 @@ export async function serve(
         case "pdf":
           ensure(/\.pdf$/i.test(q.file));
           return send(fs.readFileSync(w.file(q.file)), "application/pdf");
+        case "ai":
+          return send(await assistant(q));
+        case "edit":
+        case "restore":
+          return send(change(w, q));
         case "comment":
           return send(w.update(q));
         case "export":
@@ -135,6 +146,7 @@ export async function serve(
   return { server, url: origin + "/#" + key };
 }
 if (
+  !process.versions.electron &&
   process.argv[1] &&
   pathToFileURL(fs.realpathSync(process.argv[1])).href === import.meta.url
 ) {

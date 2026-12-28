@@ -185,7 +185,13 @@ export class Workspace {
         rev: q.rev,
         created: at,
         status: "open",
-        messages: [{ at, text: clean(q.text), author: "Reader" }],
+        messages: [
+          {
+            at,
+            text: clean(q.text, 50000),
+            author: q.agent ? "Agent" : "Reader",
+          },
+        ],
       };
       Object.assign(t, anchor(q));
       t.original = { quote: t.quote, rev: q.rev };

@@ -19,7 +19,9 @@ test("reader, notes, revisions and PDF", async (t) => {
   });
   await page.setContent("<p>Printed draft</p>");
   await page.pdf({ path: tmp + "/z.pdf" });
-  const { url, server } = await serve(tmp);
+  const { url, server } = await serve(tmp, undefined, async (q) => ({
+    answer: "It was a bright blue evening.",
+  }));
   t.after(async () => {
     await browser.close();
     server.close();
@@ -37,6 +39,10 @@ test("reader, notes, revisions and PDF", async (t) => {
   );
   await page.goto(url);
   await page.waitForSelector("article h1");
+  await page
+    .frameLocator("iframe")
+    .locator("svg")
+    .waitFor({ state: "attached" });
   async function select(selector) {
     await page
       .locator(selector)
@@ -69,6 +75,32 @@ test("reader, notes, revisions and PDF", async (t) => {
   await page.click("#history");
   await page.waitForSelector("ins");
   await page.click("#close");
+  await page.getByRole("button", { name: "Suggest edit" }).click();
+  await page.getByRole("button", { name: "Send request" }).click();
+  await page.getByText("Copy this suggestion.", { exact: false }).waitFor();
+  await page.click("#close");
+  await select("article p");
+  await page.fill("#comment", "Try again");
+  await page.click("#save");
+  await page.getByText("Try again").waitFor();
+  await page.getByRole("button", { name: "Suggest edit" }).first().click();
+  await page.getByRole("button", { name: "Send request" }).click();
+  await page.getByText("Apply to file").waitFor();
+  assert.ok(
+    !fs.readFileSync(tmp + "/Welcome.md", "utf8").includes("bright blue"),
+  );
+  page.on("dialog", (dlg) => dlg.accept());
+  await page.getByText("Apply to file").click();
+  await page
+    .locator("article")
+    .getByText("It was a bright blue evening.")
+    .waitFor();
+  await page.click("#history");
+  await page.getByText("Restore selected version").click();
+  await page
+    .locator("article")
+    .getByText("On a clear evening", { exact: false })
+    .waitFor();
   await page.getByText("site.html").click();
   await page.waitForSelector('article h1:text("Website")');
   await page.getByText("book.txt").click();

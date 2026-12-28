@@ -1,0 +1,83 @@
+import { chromium } from "playwright";
+import { serve } from "../app.js";
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+test("reader, notes, revisions and PDF", async (t) => {
+  const tmp = fs.mkdtempSync(os.tmpdir() + "/browser-");
+  process.env.REVIEW_HOME = tmp + "/.db";
+  fs.copyFileSync("examples/Welcome.md", tmp + "/Welcome.md");
+  fs.writeFileSync(tmp + "/book.txt", "Story text");
+  fs.writeFileSync(
+    tmp + "/site.html",
+    "<h1>Website</h1><script>throw Error()</script>",
+  );
+  const browser = await chromium.launch();
+  const page = await browser.newPage({
+    viewport: { width: 1360, height: 830 },
+  });
+  await page.setContent("<p>Printed draft</p>");
+  await page.pdf({ path: tmp + "/z.pdf" });
+  const { url, server } = await serve(tmp);
+  t.after(async () => {
+    await browser.close();
+    server.close();
+    fs.rmSync(tmp, { recursive: true });
+  });
+  const errors = [];
+  page.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.error(e.message);
+  });
+  page.setDefaultTimeout(4500);
+  assert.equal(
+    (await fetch(url.split("#")[0] + "api", { method: "POST" })).status,
+    403,
+  );
+  await page.goto(url);
+  await page.waitForSelector("article h1");
+  async function select(selector) {
+    await page
+      .locator(selector)
+      .first()
+      .evaluate((p) => {
+        let r = new Range();
+        r.selectNodeContents(p);
+        getSelection().removeAllRanges();
+        getSelection().addRange(r);
+      });
+    await page.click("#add");
+  }
+  await select("article p");
+  await page.fill("#comment", "Make this more vivid.");
+  await page.click("#save");
+  await page.waitForSelector(".card");
+  await page.reload();
+  await page.getByText("Make this more vivid.").waitFor();
+  await page.getByText("Reply", { exact: true }).click();
+  await page.fill("#comment", "Add a color");
+  await page.click("#save");
+  await page.getByText("Add a color").waitFor();
+  if (process.env.REVIEW_SHOT)
+    await page.screenshot({ path: process.env.REVIEW_SHOT });
+  await page.getByText("Resolve", { exact: true }).click();
+  await page.getByText("Reopen", { exact: true }).click();
+  fs.appendFileSync(tmp + "/Welcome.md", "\nAnother sentence");
+  await page.click("#reload");
+  await page.getByText("Another sentence").waitFor();
+  await page.click("#history");
+  await page.waitForSelector("ins");
+  await page.click("#close");
+  await page.getByText("site.html").click();
+  await page.waitForSelector('article h1:text("Website")');
+  await page.getByText("book.txt").click();
+  await page.waitForSelector(".plain");
+  await page.getByText("z.pdf").click();
+  await page.waitForSelector(".sheet canvas");
+  await select(".sheet .textLayer span");
+  await page.fill("#comment", "PDF note");
+  await page.click("#save");
+  await page.getByText("PDF note").waitFor();
+  assert.deepEqual(errors, []);
+});

@@ -60,3 +60,17 @@ test("workspace confines reads, sanitizes input", (t) => {
   assert.throws(() => s.read("a.md"));
   s.close();
 });
+import { locate } from "../public/anchor.js";
+test("ambiguous anchors require manual review", () => {
+  const t = {
+    offset: 7,
+    quote: "hello",
+    before: "title: ",
+    after: " here",
+    rev: "a",
+  };
+  assert.equal(locate(t, "title: hello here", "a"), 7);
+  assert.equal(locate(t, "new title: hello here", "b"), 11);
+  assert.equal(locate(t, "title: hello here title: hello here", "b"), -1);
+  assert.equal(locate(t, "hello changed", "b"), -1);
+});

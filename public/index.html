@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Margin · Document review</title>
+    <link rel="stylesheet" href="/pdf.css" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <button id="library" title="Toggle files" aria-label="Toggle files">
+        ☰</button
+      ><b class="brand">Margin</b><span id="filename"></span
+      ><button id="reload" title="Reload document">↻</button
+      ><button id="font" title="Reading size">Aa</button
+      ><button id="history">History</button><button id="notes">Notes</button>
+    </header>
+    <main>
+      <aside id="left">
+        <h3>Workspace</h3>
+        <div class="row">
+          <button id="folder">Open folder</button
+          ><button id="file">File</button>
+        </div>
+        <input
+          id="search"
+          type="search"
+          placeholder="Find a document"
+          aria-label="Find a document"
+        />
+        <div id="files"></div>
+        <h3>Outline</h3>
+        <div id="outline"></div>
+        <button id="export">Export notes</button>
+      </aside>
+      <section id="reader"><article id="page"></article></section>
+      <aside id="right">
+        <div class="row">
+          <h2>Notes</h2>
+          <select id="filter" aria-label="Note status">
+            <option value="">All</option>
+            <option value="open">Open</option>
+            <option value="review">For review</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </div>
+        <div id="draft" hidden>
+          <blockquote id="excerpt"></blockquote>
+          <textarea
+            id="comment"
+            placeholder="What would you change?"
+            aria-label="Your comment"
+          ></textarea>
+          <div class="row">
+            <button id="cancel">Cancel</button
+            ><button class="primary" id="save">Save note</button>
+          </div>
+        </div>
+        <div id="threads"></div>
+      </aside>
+    </main>
+    <div id="toolbar" hidden><button id="add">+ Comment</button></div>
+    <dialog id="modal">
+      <div class="row">
+        <h2 id="heading"></h2>
+        <button id="close" aria-label="Close">✕</button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script type="module" src="/ui.js"></script>
+  </body>
+</html>

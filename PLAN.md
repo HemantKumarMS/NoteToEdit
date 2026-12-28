@@ -8,7 +8,7 @@ For each phase, run its checks plus the existing suite, record the result here, 
 | --- | --- | --- | --- |
 | 0 | Requirements and sequencing | Check links and remote visibility | Complete |
 | 1 | Workspace service, SQLite, revisions and CLI | Temporary workspace tests, conflicts, restart and path restrictions | Passed core and CLI tests |
-| 2 | Local reading and comments | Browser smoke test, selection, persistence, navigation and PDF | Planned |
+| 2 | Local reading and comments | Browser smoke test, selection, persistence, navigation and PDF | Passed four checks including Chromium and PDF |
 | 3 | AI, diagrams and edits | Mock provider tests, review workflow, stale edit and restore | Planned |
 | 4 | Desktop delivery and documentation | Package, launch and run regression checks | Planned |
 

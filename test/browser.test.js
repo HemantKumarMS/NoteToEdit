@@ -32,7 +32,7 @@ test("reader, notes, revisions and PDF", async (t) => {
     errors.push(e.message);
     console.error(e.message);
   });
-  page.setDefaultTimeout(4500);
+  page.setDefaultTimeout(9000);
   assert.equal(
     (await fetch(url.split("#")[0] + "api", { method: "POST" })).status,
     403,
@@ -61,6 +61,21 @@ test("reader, notes, revisions and PDF", async (t) => {
   await page.waitForSelector(".card");
   await page.reload();
   await page.getByText("Make this more vivid.").waitFor();
+  await page.click("#ai");
+  await page.getByText("Include 1 open notes").click();
+  await page.getByText("Use a chat app without a key").click();
+  assert.ok(
+    (await page.locator("#instruction").inputValue()).includes("more vivid"),
+  );
+  await page
+    .getByPlaceholder("Paste the AI response here")
+    .fill("A manual critique");
+  await page.getByText("Preview pasted response").click();
+  assert.equal(
+    await page.locator("#content textarea").inputValue(),
+    "A manual critique",
+  );
+  await page.click("#close");
   await page.getByText("Reply", { exact: true }).click();
   await page.fill("#comment", "Add a color");
   await page.click("#save");

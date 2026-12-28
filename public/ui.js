@@ -129,6 +129,7 @@ async function openDoc(name, keep = false) {
   if (innerWidth <= 760) $("right").classList.add("collapsed");
   page.className = d.pdf ? "pdf" : "";
   page.innerHTML = d.html;
+  diagrams.clear();
   for (let block of page.querySelectorAll("code.language-mermaid")) {
     let frame = chart(block.textContent);
     block.parentNode.after(frame);
@@ -324,6 +325,16 @@ function cards() {
       ),
     );
     card.append(controls);
+    if (!doc.pdf && doc.history.slice(1).some((v) => v.hash === t.original.rev))
+      card.append(button("Changes since note", () => compare(t.original.rev)));
+    if (t.original.quote !== t.quote) {
+      const first = el("details");
+      first.append(
+        el("summary", "Original passage"),
+        el("p", t.original.quote),
+      );
+      card.append(first);
+    }
     list.append(card);
   }
 }
@@ -435,7 +446,8 @@ document.body.style.setProperty(
   "--size",
   (Number(localStorage.size) || 20) + "px",
 );
-$("history").onclick = () => {
+$("history").onclick = () => compare();
+function compare(hash) {
   if (!doc) return;
   dialog("Compare with current draft");
   if (doc.history.length < 2) {
@@ -452,6 +464,8 @@ $("history").onclick = () => {
         v.id,
       ),
     );
+  const match = doc.history.slice(1).find((v) => v.hash === hash);
+  if (match) sel.value = String(match.id);
   sel.onchange = async () => {
     let parts = await api("diff", { id: Number(sel.value) });
     view.replaceChildren(
@@ -476,7 +490,7 @@ $("history").onclick = () => {
       }),
     );
   sel.onchange();
-};
+}
 $("export").onclick = async () => {
   let a = el("a");
   a.href = URL.createObjectURL(
@@ -532,12 +546,6 @@ function options(items) {
   let sel = el("select");
   for (let [value, label] of items) sel.add(new Option(label, value));
   return sel;
-}
-function copy(text) {
-  return button("Copy", async () => {
-    await navigator.clipboard.writeText(text);
-    toast("Copied");
-  });
 }
 function assistant(pick, instruction = "", mode = "Review") {
   if (!doc || !okLeave()) return;
@@ -643,6 +651,27 @@ function assistant(pick, instruction = "", mode = "Review") {
   };
   type.onchange();
   preview();
+  const manual = el("details");
+  const paste = el("textarea");
+  paste.placeholder = "Paste the AI response here";
+  manual.append(
+    el("summary", "Use a chat app without a key"),
+    el(
+      "p",
+      "Copy the request into your preferred chat, then paste its response here. Check the outgoing text first.",
+      "hint",
+    ),
+    button("Copy request", async () => {
+      preview();
+      await navigator.clipboard.writeText(body.textContent);
+      state.textContent = "Request copied.";
+    }),
+    paste,
+    button("Preview pasted response", () => {
+      if (paste.value.trim()) result(paste.value, task.value, pick, passage);
+    }),
+  );
+  content.prepend(manual);
   const state = el("p");
   const send = button(
     "Send request",
@@ -695,6 +724,7 @@ function result(answer, action, pick, passage) {
   if (action === "Diagram") content.append(chart(value));
   if (action === "Rewrite") {
     let prior = el("details");
+    prior.open = true;
     prior.append(el("summary", "Original text"), el("pre", passage));
     content.append(prior);
   }
@@ -782,3 +812,25 @@ function result(answer, action, pick, passage) {
 }
 $("ai").onclick = () => assistant();
 $("selectionAI").onclick = () => assistant(selection);
+
+page.addEventListener("click", (e) => {
+  if (!doc || !getSelection().isCollapsed) return;
+  for (let [id, r] of ranges) {
+    if (
+      ![...r.getClientRects()].some(
+        (a) =>
+          a.top <= e.clientY &&
+          a.bottom >= e.clientY &&
+          a.left <= e.clientX &&
+          a.right >= e.clientX,
+      )
+    )
+      continue;
+    $("right").classList.remove("collapsed");
+    $("filter").value = "";
+    cards();
+    CSS.highlights.set("focused", new Highlight(r));
+    $("thread-" + id)?.scrollIntoView({ block: "nearest" });
+    break;
+  }
+});

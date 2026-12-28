@@ -406,3 +406,15 @@ iframe {
     font-size: 12px;
   }
 }
+summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 600;
+}
+.card details {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.card .row + button {
+  margin-top: 8px;
+}

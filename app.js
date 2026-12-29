@@ -9,6 +9,7 @@ import { Workspace, ensure } from "./workspace.js";
 import { diffWordsWithSpace } from "diff";
 const root = path.dirname(fileURLToPath(import.meta.url));
 import { ask } from "./ai.js";
+import { fixAll } from "./batch.js";
 import { change } from "./edit.js";
 const assets = {
   "/mermaid.js": "node_modules/mermaid/dist/mermaid.min.js",
@@ -43,6 +44,7 @@ export async function serve(
   assistant = ask,
 ) {
   const key = randomBytes(32).toString("hex");
+  let busy = false;
   let w = new Workspace(initial),
     origin;
   const info = () => ({
@@ -97,7 +99,21 @@ export async function serve(
         "Workspace changed. Refresh this window.",
         409,
       );
+      if (busy)
+        ensure(
+          ["read", "diff", "pdf", "export"].includes(q.op),
+          "A batch is already running. Wait for it to finish.",
+          409,
+        );
       switch (q.op) {
+        case "fix": {
+          busy = true;
+          try {
+            return send(await fixAll(w, q, assistant));
+          } finally {
+            busy = false;
+          }
+        }
         case "pick": {
           const target = await picker(!!q.folder);
           if (!target) return send(null);

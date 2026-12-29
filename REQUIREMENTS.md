@@ -9,7 +9,8 @@ A writer should be able to open a draft, mark several passages, ask their chosen
 3. Give a terminal agent a JSON queue, a way to reply and a way to report a change for human review. Preserve history and provide export. Track external edits. Show the reader the actual difference.
 4. Support user-provided OpenAI, Anthropic and Gemini keys, a compatible endpoint and installed agents. Let the user request a critique or a suggested edit, then preview, reject or apply it. No automatic paid calls. Show what leaves the machine and where it goes. Never write keys to the review database or browser storage.
 5. Allow AI diagram suggestions and offline diagram rendering. For PDF and HTML, protect originals and offer suggested text for copying. For Markdown and plain text, reject stale changes, save recovery copies and require a human action to write.
-6. Offer desktop launch and browser fallback, setup instructions and reproducible tests. Keep the repository private and exclude personal data, credentials and runtime artifacts.
+6. Make one-click Codex batch editing the primary action for open Markdown and text comments. Treat that action as approval for the current file. Keep individual preview available. Save specific explanations and before/after text in collapsed resolved threads. Preserve unclear notes, reject stale batches and support restoring the last batch.
+7. Offer desktop launch and browser fallback, setup instructions and reproducible tests. Keep the repository private and exclude personal data, credentials and runtime artifacts.
 
 ## Later decisions
 

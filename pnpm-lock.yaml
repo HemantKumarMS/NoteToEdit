@@ -11,6 +11,9 @@ importers:
       diff:
         specifier: ^10.0.1
         version: 10.0.1
+      htmlparser2:
+        specifier: 12.0.0
+        version: 12.0.0
       markdown-it:
         specifier: ^14.4.1
         version: 14.4.1

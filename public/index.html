@@ -46,6 +46,14 @@
             <option value="resolved">Resolved</option>
           </select>
         </div>
+        <section id="batch" hidden>
+          <button id="fix" class="primary">Fix all open comments</button>
+          <small
+            >Codex receives the marked text and comments. Fixes save directly to
+            this file. Undo in History.</small
+          >
+        </section>
+        <div id="progress" role="status"></div>
         <div id="draft" hidden>
           <blockquote id="excerpt"></blockquote>
           <textarea

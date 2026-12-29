@@ -418,3 +418,48 @@ summary {
 .card .row + button {
   margin-top: 8px;
 }
+#batch {
+  margin: 16px 0;
+}
+#batch button {
+  display: block;
+  width: 100%;
+  padding: 11px;
+  margin-bottom: 6px;
+}
+#batch small {
+  display: block;
+  line-height: 1.45;
+}
+#progress {
+  font-size: 14px;
+  color: var(--teal);
+  font-weight: 600;
+  margin: 10px 0;
+}
+.card > summary {
+  font-size: 13px;
+  line-height: 1.45;
+}
+.card > summary strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-top: 4px;
+}
+.card[open] > summary strong,
+.card[open] > small:first-of-type {
+  display: none;
+}
+.card[open] > summary {
+  margin-bottom: 6px;
+}
+.card del,
+.card ins {
+  display: block;
+  white-space: pre-wrap;
+  padding: 6px;
+  font-size: 13px;
+  margin: 6px 0;
+}

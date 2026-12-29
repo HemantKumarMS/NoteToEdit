@@ -3,6 +3,8 @@ const $ = (id) => document.getElementById(id);
 const page = $("page"),
   modal = $("modal"),
   content = $("content");
+let fixing = false,
+  issues = new Map();
 let ws,
   doc,
   selection,
@@ -88,7 +90,7 @@ function okLeave() {
   return !$("comment").value || confirm("Discard this unsaved note?");
 }
 window.onbeforeunload = (e) => {
-  if ($("comment").value) {
+  if (fixing || $("comment").value) {
     e.preventDefault();
     e.returnValue = true;
   }
@@ -97,6 +99,8 @@ async function start(info) {
   if (!info) return;
   ws = info;
   doc = null;
+  $("batch").hidden = true;
+  $("progress").textContent = "";
   cancel();
   $("search").value = "";
   $("export").title = "Local review data: " + ws.dir;
@@ -118,6 +122,8 @@ async function openDoc(name, keep = false) {
   const d = await api("read", { file: name });
   if (id !== epoch) return;
   doc = d;
+  issues.clear();
+  $("progress").textContent = "";
   cancel();
   localStorage[ws.root] = name;
   files();
@@ -267,6 +273,9 @@ function cards() {
   );
   $("notes").textContent =
     "Notes " + doc.threads.filter((t) => t.status !== "resolved").length;
+  const count = doc.threads.filter((t) => t.status === "open").length;
+  $("batch").hidden = !editable() || !count;
+  $("fix").textContent = "Fix all open comments (" + count + ")";
   if (!rows.length)
     list.append(
       el(
@@ -277,8 +286,29 @@ function cards() {
         "hint",
       ),
     );
-  for (let t of rows.reverse()) {
-    let card = el("div", null, "card");
+  for (let t of rows
+    .reverse()
+    .sort(
+      (a, b) =>
+        Number(a.status === "resolved") - Number(b.status === "resolved"),
+    )) {
+    const resolved = t.status === "resolved";
+    let card = el("details", null, "card");
+    card.open = !resolved;
+    const last = t.messages.at(-1);
+    const summary = el("summary");
+    summary.append(
+      el(
+        "span",
+        resolved ? "✓ Resolved" : t.status === "review" ? "For review" : "Open",
+      ),
+      el(
+        "strong",
+        resolved && last.to ? last.text : t.messages[0].text.slice(0, 95),
+      ),
+    );
+    card.append(summary);
+    if (issues.has(t.id)) card.append(el("p", issues.get(t.id), "warn"));
     card.id = "thread-" + t.id;
     card.append(
       el(
@@ -289,7 +319,10 @@ function cards() {
       ),
     );
     card.append(button(t.quote, () => focus(t), "quote"));
-    if (!ranges.has(t.id) || t.rev !== doc.rev)
+    if (
+      !resolved &&
+      (issues.has(t.id) || !ranges.has(t.id) || t.rev !== doc.rev)
+    )
       card.append(
         el(
           "small",
@@ -307,6 +340,7 @@ function cards() {
     for (let m of t.messages) {
       if (t.messages.length > 1) card.append(el("small", m.author));
       card.append(el("p", m.text));
+      if (m.to) card.append(el("del", m.from), el("ins", m.to));
     }
     let controls = el("div", null, "row");
     controls.append(
@@ -324,6 +358,7 @@ function cards() {
         assistant(t, t.messages.map((m) => m.text).join("\n"), "Rewrite"),
       ),
     );
+    if (resolved) controls.lastElementChild.remove();
     card.append(controls);
     if (!doc.pdf && doc.history.slice(1).some((v) => v.hash === t.original.rev))
       card.append(button("Changes since note", () => compare(t.original.rev)));
@@ -342,6 +377,7 @@ async function post(data) {
   let name = doc.name;
   let t = await api("comment", data);
   if (doc?.name !== name) return;
+  issues.delete(t.id);
   doc.threads = doc.threads.filter((n) => n.id !== t.id).concat(t);
   $("filter").value = "";
   draw();
@@ -887,3 +923,47 @@ page.addEventListener("click", (e) => {
     break;
   }
 });
+
+$("fix").onclick = async () => {
+  if (fixing || !doc || !editable()) return;
+  if (draft) {
+    toast("Save or cancel the draft note first.");
+    return;
+  }
+  const progress = $("progress");
+  const versions = Object.fromEntries(
+    doc.threads
+      .filter((t) => t.status === "open")
+      .map((t) => [t.id, t.version]),
+  );
+  const active = epoch;
+  fixing = true;
+  const locked = [
+    ...document.querySelectorAll(
+      "button:not(:disabled),select:not(:disabled),input:not(:disabled)",
+    ),
+  ];
+  locked.forEach((b) => (b.disabled = true));
+  $("fix").textContent = "Fixing with Codex…";
+  progress.textContent = "Reviewing open comments…";
+  try {
+    const report = await api("fix", { rev: doc.rev, versions });
+    if (active !== epoch) return;
+    if (report.fixed) await openDoc(doc.name, true);
+    $("right").classList.remove("collapsed");
+    $("filter").value = "";
+    issues = new Map(report.skipped.map((i) => [i.id, i.reason]));
+    cards();
+    progress.textContent =
+      report.fixed + " fixed · " + report.skipped.length + " still open";
+  } catch (e) {
+    progress.textContent = e.message;
+  } finally {
+    fixing = false;
+    locked.forEach((b) => (b.disabled = false));
+    $("fix").textContent =
+      "Fix all open comments (" +
+      doc.threads.filter((t) => t.status === "open").length +
+      ")";
+  }
+};

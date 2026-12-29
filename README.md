@@ -25,10 +25,11 @@ To build the desktop app from source, run `./package-linux.sh`. It downloads the
 
 1. Choose **Open folder** or **File**. The included field guide is a safe place to practice. Use the outline to jump to a section and Aa to change reading size.
 2. Highlight a passage, choose **Comment** and save. Click the highlight to see the thread. Reply, resolve, reopen or filter threads. Use **Export notes** to save the workspace discussion as JSON.
-3. Use **Ask AI** on a passage or on the whole document. Choose Review, Rewrite, Explain or Diagram. Include open notes if needed. Check the outgoing text before sending anything. **Suggest edit** on a note includes that thread.
-4. For a chat website, choose **Use a chat app without a key**. Copy the request, run it in your chat and paste its reply into the preview. No integration or automatic chat import is required.
-5. Inspect the reply, copy it, save a passage suggestion as a note or discard it. **Apply to file** appears only for a unique, current selection found literally in Markdown or plain text. Review the replacement and confirm the write. A changed note remains for human review.
-6. Reload after an external edit. Compare snapshots in **History** or use **Changes since note**. Manual reattachment preserves the original quote. Restore a prior Markdown or text snapshot from History when needed.
+3. In **Notes**, choose **Fix all open comments** for Markdown or text. This is the approval to send eligible passages and their discussion to your signed-in Codex CLI and write changes to the current file. Table cell feedback includes its whole source row. No separate dialog appears. Each completed note collapses with a summary. Expand it for the before and after text, or reopen it. Unclear, stale, overlapping and non-unique targets stay open. A file or comment change during processing stops the write. Restoring the immediate pre-batch snapshot also reopens the corresponding completed notes.
+4. For an optional preview instead, use **Ask AI** on a passage or on the whole document. Choose Review, Rewrite, Explain or Diagram. Include open notes if needed. Check the outgoing text before sending anything. **Suggest edit** on a note includes that thread.
+5. For a chat website, choose **Use a chat app without a key**. Copy the request, run it in your chat and paste its reply into the preview. No integration or automatic chat import is required.
+6. Inspect the reply, copy it, save a passage suggestion as a note or discard it. **Apply to file** appears only for a unique, current selection found literally in Markdown or plain text. Review the replacement and confirm the write. A changed note remains for human review.
+7. Reload after an external edit. Compare snapshots in **History** or use **Changes since note**. Manual reattachment preserves the original quote. Restore a prior Markdown or text snapshot from History when needed.
 
 ## Connections and cost
 
@@ -49,7 +50,15 @@ node cli.js ./examples changed THREAD_ID 2 "Updated the opening paragraph."
 node cli.js ./examples export
 ```
 
-List returns open and pending threads as JSON. Export includes resolved notes. The CLI writes discussion records only. A separate agent edits the source under its own permissions. Reload the reader to see the result. A changed report records the current file digest and a message. It cannot prove an instruction was followed. The human compares the actual changes and resolves each thread.
+List returns open and pending threads as JSON. Export includes resolved notes. The list, export, reply and changed commands never write source files. A separate agent edits the source under its own permissions. Reload the reader to see the result. A changed report records the current file digest and a message. It cannot prove an instruction was followed. The human compares the actual changes and resolves each thread.
+
+For the same one-pass workflow from the terminal, run the following on one file. It sends the eligible notes and marked passages to Codex and applies matching edits immediately. Never run this command as a read-only check.
+
+```sh
+node cli.js ./examples/Welcome.md fix
+```
+
+The batch command always uses the installed Codex CLI, independent of the connection in Ask AI. It requires authentication and can use plan allowance. It excludes resolved notes and notes already awaiting human review. Skipped reasons are shown for this run. Review the resulting text in History. A summary describes the requested edit and does not guarantee factual correctness.
 
 ## Storage and limits
 

@@ -20,7 +20,15 @@ test("reader, notes, revisions and PDF", async (t) => {
   await page.setContent("<p>Printed draft</p>");
   await page.pdf({ path: tmp + "/z.pdf" });
   const { url, server } = await serve(tmp, undefined, async (q) => ({
-    answer: "It was a bright blue evening.",
+    answer: q.prompt.includes("One entry per id")
+      ? JSON.stringify({
+          edits: JSON.parse(q.prompt.split("\n").at(-1)).map((j) => ({
+            id: j.id,
+            replacement: "Revised story",
+            summary: "Simplified wording",
+          })),
+        })
+      : "It was a bright blue evening.",
   }));
   t.after(async () => {
     await browser.close();
@@ -60,7 +68,7 @@ test("reader, notes, revisions and PDF", async (t) => {
   await page.click("#save");
   await page.waitForSelector(".card");
   await page.reload();
-  await page.getByText("Make this more vivid.").waitFor();
+  await page.locator(".card p").getByText("Make this more vivid.").waitFor();
   await page.click("#ai");
   await page.selectOption("#provider", "codex");
   await page.getByText("Include 1 open notes").click();
@@ -84,6 +92,7 @@ test("reader, notes, revisions and PDF", async (t) => {
   if (process.env.REVIEW_SHOT)
     await page.screenshot({ path: process.env.REVIEW_SHOT });
   await page.getByText("Resolve", { exact: true }).click();
+  await page.locator(".card:not([open]) > summary").click();
   await page.getByText("Reopen", { exact: true }).click();
   fs.appendFileSync(tmp + "/Welcome.md", "\nAnother sentence");
   await page.click("#reload");
@@ -98,7 +107,7 @@ test("reader, notes, revisions and PDF", async (t) => {
   await select("article p");
   await page.fill("#comment", "Try again");
   await page.click("#save");
-  await page.getByText("Try again").waitFor();
+  await page.locator(".card p").getByText("Try again").waitFor();
   await page.getByRole("button", { name: "Suggest edit" }).first().click();
   await page.getByRole("button", { name: "Send request" }).click();
   await page.getByText("Apply to file").waitFor();
@@ -122,7 +131,7 @@ test("reader, notes, revisions and PDF", async (t) => {
   await select("article td");
   await page.fill("#comment", "Add one row");
   await page.click("#save");
-  await page.getByText("Add one row").waitFor();
+  await page.locator(".card p").getByText("Add one row").waitFor();
   await page
     .locator(".card")
     .filter({ hasText: "Add one row" })
@@ -138,11 +147,26 @@ test("reader, notes, revisions and PDF", async (t) => {
   await page.waitForSelector('article h1:text("Website")');
   await page.getByText("book.txt").click();
   await page.waitForSelector(".plain");
+  await select(".plain");
+  await page.fill("#comment", "Improve this");
+  await page.click("#save");
+  await page.click("#fix");
+  await page.locator("article").getByText("Revised story").waitFor();
+  await page
+    .locator(".card:not([open]) > summary")
+    .getByText("Simplified wording")
+    .waitFor();
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  await page.reload();
+  await page.locator(".card:not([open]) > summary").click();
+  await page.locator(".card ins").getByText("Revised story").waitFor();
+  await page.getByText("Reopen", { exact: true }).click();
+  await page.waitForSelector("#fix");
   await page.getByText("z.pdf").click();
   await page.waitForSelector(".sheet canvas");
   await select(".sheet .textLayer span");
   await page.fill("#comment", "PDF note");
   await page.click("#save");
-  await page.getByText("PDF note").waitFor();
+  await page.locator(".card p").getByText("PDF note").waitFor();
   assert.deepEqual(errors, []);
 });

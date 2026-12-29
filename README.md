@@ -19,6 +19,8 @@ node app.js /path/to/drafts
 
 This opens a browser on a private loopback session. Keep the printed link private. Use Ctrl+C to stop the process. The browser fallback uses Zenity for file selection on Linux. You can pass a path directly if Zenity is unavailable. Use a recent Chromium browser.
 
+**Opening in another browser.** Use the files menu (☰) and choose **Open in browser** to open the active file in your default browser. The connection link expires after one minute and works once. Copying the plain address cannot authorize a second tab. Saved comments are shared, but drafts and API keys stay in the original window. Reload to see changes made elsewhere.
+
 To build the desktop app from source, run `./package-linux.sh`. It downloads the pinned Electron Linux runtime, verifies its SHA-256 digest and builds under dist. It requires Bash, curl, unzip, tar, gzip, coreutils and a working esbuild binary. Previous unpacked builds remain in dist/stage.* when rebuilding.
 
 ## Review a draft

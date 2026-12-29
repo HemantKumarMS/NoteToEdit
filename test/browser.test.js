@@ -170,3 +170,50 @@ test("reader, notes, revisions and PDF", async (t) => {
   await page.locator(".card p").getByText("PDF note").waitFor();
   assert.deepEqual(errors, []);
 });
+
+test("a separate browser receives the active file once without sharing the session URL", async (t) => {
+  const tmp = fs.mkdtempSync(os.tmpdir() + "/handoff-");
+  process.env.REVIEW_HOME = tmp + "/.db";
+  fs.writeFileSync(tmp + "/a.md", "# First");
+  fs.writeFileSync(tmp + "/b.md", "# Second");
+  let link;
+  const { url, server } = await serve(
+    tmp,
+    undefined,
+    undefined,
+    async (dest) => {
+      link = dest;
+    },
+  );
+  const browser = await chromium.launch();
+  t.after(async () => {
+    await browser.close();
+    server.close();
+    fs.rmSync(tmp, { recursive: true });
+  });
+  const first = await browser.newPage(),
+    second = await browser.newPage();
+  first.setDefaultTimeout(5000);
+  second.setDefaultTimeout(5000);
+  await first.goto(url);
+  await first.getByText("b.md", { exact: true }).click();
+  await first.getByRole("heading", { name: "Second" }).waitFor();
+  await second.goto(first.url());
+  await second.getByText("This tab isn’t connected").waitFor();
+  await first.getByText("Open in browser").click();
+  await first
+    .getByText("Sent to your default browser.", { exact: false })
+    .waitFor();
+  assert.ok(
+    link.includes("#connect=") && !link.includes(new URL(url).hash.slice(1)),
+  );
+  await second.goto(link);
+  await second.reload();
+  await second.getByRole("heading", { name: "Second" }).waitFor();
+  assert.equal(new URL(second.url()).hash, "");
+  await second.reload();
+  await second.getByRole("heading", { name: "Second" }).waitFor();
+  const third = await browser.newPage();
+  await third.goto(link);
+  await third.getByText("This tab isn’t connected").waitFor({ timeout: 5000 });
+});

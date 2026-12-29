@@ -38,16 +38,39 @@ async function choose(folder) {
     );
   }
 }
+function openBrowser(url) {
+  return new Promise((resolve, reject) => {
+    const child = execFile(
+      process.platform === "darwin" ? "open" : "xdg-open",
+      [url],
+      (error) => {
+        if (error)
+          reject(
+            Error(
+              "Could not open the default browser. Check your desktop browser settings.",
+            ),
+          );
+        else resolve();
+      },
+    );
+    child.unref();
+  });
+}
+
 export async function serve(
   initial = path.join(root, "examples"),
   picker = choose,
   assistant = ask,
+  launch = openBrowser,
 ) {
   const key = randomBytes(32).toString("hex");
+  // Send only a short-lived, single-use handoff to the browser launcher.
+  let handoff;
   let busy = false;
   let w = new Workspace(initial),
     origin;
   const info = () => ({
+    browserLaunch: true,
     root: w.root,
     files: w.files(),
     dir: w.dir,
@@ -78,6 +101,19 @@ export async function serve(
           type + "; charset=utf-8",
         );
       }
+      if (req.method === "POST" && req.url === "/connect") {
+        ensure(
+          req.headers.origin === origin &&
+            handoff &&
+            handoff.expires > Date.now() &&
+            req.headers.authorization === "Bearer " + handoff.code,
+          "This browser link expired. Open it again from Margin.",
+          403,
+        );
+        const file = handoff.file;
+        handoff = null;
+        return send({ key, file });
+      }
       ensure(
         req.method === "POST" &&
           req.url === "/api" &&
@@ -106,6 +142,18 @@ export async function serve(
           409,
         );
       switch (q.op) {
+        case "browser": {
+          if (q.file) w.file(q.file);
+          const code = randomBytes(32).toString("hex");
+          handoff = { code, file: q.file, expires: Date.now() + 60000 };
+          try {
+            await launch(origin + "/#connect=" + code);
+          } catch {
+            if (handoff?.code === code) handoff = null;
+            throw Error("Could not open your default browser.");
+          }
+          return send({ opened: true });
+        }
         case "fix": {
           busy = true;
           try {
@@ -118,6 +166,7 @@ export async function serve(
           const target = await picker(!!q.folder);
           if (!target) return send(null);
           let next = new Workspace(target);
+          handoff = null;
           w.close();
           w = next;
           return send(info());

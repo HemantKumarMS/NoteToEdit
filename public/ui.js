@@ -14,8 +14,8 @@ let ws,
   ranges = new Map(),
   timer,
   epoch = 0;
-if (location.hash) {
-  sessionStorage.token = location.hash.slice(1);
+let launchFragment = location.hash.slice(1);
+if (launchFragment) {
   history.replaceState(null, "", "/");
 }
 function el(tag, text, cls) {
@@ -98,6 +98,7 @@ window.onbeforeunload = (e) => {
 async function start(info) {
   if (!info) return;
   ws = info;
+  $("browser").hidden = !ws.browserLaunch;
   doc = null;
   $("batch").hidden = true;
   $("progress").textContent = "";
@@ -538,7 +539,58 @@ $("export").onclick = async () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-run(async () => start(await api("info")));
+$("browser").onclick = () =>
+  run(async () => {
+    $("browser").disabled = true;
+    try {
+      await api("browser");
+      toast(
+        "Sent to your default browser. Reload to see changes made in another tab.",
+      );
+    } finally {
+      $("browser").disabled = false;
+    }
+  });
+async function connect() {
+  let file, info;
+  try {
+    if (launchFragment.startsWith("connect=")) {
+      const res = await fetch("/connect", {
+        method: "POST",
+        headers: { Authorization: "Bearer " + launchFragment.slice(8) },
+      });
+      if (!res.ok) throw Error("Expired link");
+      const result = await res.json();
+      sessionStorage.token = result.key;
+      file = result.file;
+    } else if (launchFragment) sessionStorage.token = launchFragment;
+    if (!sessionStorage.token) throw Error("Missing session");
+    info = await api("info");
+  } catch {
+    $("left").classList.add("collapsed");
+    $("right").classList.add("collapsed");
+    document
+      .querySelectorAll("header button")
+      .forEach((b) => (b.hidden = true));
+    page.replaceChildren(
+      el("h1", "This tab isn’t connected"),
+      el(
+        "p",
+        "A copied address doesn’t include access to your local documents.",
+      ),
+      el(
+        "p",
+        "Return to the working Margin window. Open the files menu (☰) and choose Open in browser. If that window is gone, restart Margin.",
+      ),
+    );
+    return;
+  } finally {
+    launchFragment = "";
+  }
+  if (file && info.files.includes(file)) localStorage[info.root] = file;
+  await start(info);
+}
+run(connect);
 
 const providers = {
   openai: ["OpenAI API", "gpt-4.1-mini"],

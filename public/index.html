@@ -3,22 +3,52 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Margin · Document review</title>
+    <title>NoteToEdit · Document review</title>
     <link rel="stylesheet" href="/pdf.css" />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
     <header>
+      <b class="brand"
+        ><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M3 6a4 4 0 0 1 4-4h15a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4H11l-8 6z"
+          />
+          <path
+            fill="none"
+            stroke="white"
+            stroke-width="2"
+            stroke-linecap="round"
+            d="M9 9h11M9 14h7"
+          /></svg
+        >NoteToEdit</b
+      >
       <button id="library" title="Toggle files" aria-label="Toggle files">
-        ☰</button
-      ><b class="brand">Margin</b><span id="filename"></span
-      ><button id="reload" title="Reload document">↻</button
-      ><button id="font" title="Reading size">Aa</button
-      ><button id="ai">Ask AI</button><button id="history">History</button
-      ><button id="notes">Notes</button>
+        ☰
+      </button>
+      <span id="filename"></span>
+      <button id="reload" title="Reload document" aria-label="Reload document">
+        ↻
+      </button>
+      <button id="font" title="Reading size" aria-label="Reading size">
+        Aa
+      </button>
+      <button id="theme" title="Dark mode" aria-label="Dark mode">☾</button>
+      <button id="ai">Ask AI</button><button id="history">History</button>
+      <button id="notes">Notes</button>
+      <section id="batch" hidden>
+        <button
+          id="fix"
+          class="primary"
+          title="Send marked passages and discussions to Codex CLI and save changes directly. Undo in History."
+        >
+          Fix all
+        </button>
+      </section>
     </header>
     <main>
-      <aside id="left">
+      <aside id="left" class="collapsed">
         <h3>Workspace</h3>
         <div class="row">
           <button id="folder">Open folder</button
@@ -31,9 +61,14 @@
           placeholder="Find a document"
           aria-label="Find a document"
         />
-        <div id="files"></div>
-        <h3>Outline</h3>
-        <div id="outline"></div>
+        <details open>
+          <summary>Files</summary>
+          <div id="files"></div>
+        </details>
+        <details open>
+          <summary>Outline</summary>
+          <div id="outline"></div>
+        </details>
         <button id="export">Export notes</button>
       </aside>
       <section id="reader"><article id="page"></article></section>
@@ -47,13 +82,10 @@
             <option value="resolved">Resolved</option>
           </select>
         </div>
-        <section id="batch" hidden>
-          <button id="fix" class="primary">Fix all open comments</button>
-          <small
-            >Codex receives the marked text and comments. Fixes save directly to
-            this file. Undo in History.</small
-          >
-        </section>
+        <small id="notice" hidden
+          >Fix all sends marked passages and threads to Codex CLI and saves
+          edits to this file. Undo in History.</small
+        >
         <div id="progress" role="status"></div>
         <div id="draft" hidden>
           <blockquote id="excerpt"></blockquote>

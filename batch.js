@@ -35,10 +35,10 @@ function target(doc, t, visible) {
   const quote = t.quote.replace(/\n/g, text.includes("\r\n") ? "\r\n" : "\n");
   let start = text.indexOf(quote);
   if (start < 0 || start !== text.lastIndexOf(quote)) return null;
-  const marked = text.slice(0, start) + "MARGINPROBE" + text.slice(start);
+  const marked = text.slice(0, start) + "NOTETOEDITPROBE" + text.slice(start);
   if (
     plain(render(doc.name, marked)) !==
-    visible.slice(0, t.offset) + "MARGINPROBE" + visible.slice(t.offset)
+    visible.slice(0, t.offset) + "NOTETOEDITPROBE" + visible.slice(t.offset)
   )
     return null;
   let end = start + quote.length;

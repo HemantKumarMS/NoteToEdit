@@ -107,7 +107,7 @@ export async function serve(
             handoff &&
             handoff.expires > Date.now() &&
             req.headers.authorization === "Bearer " + handoff.code,
-          "This browser link expired. Open it again from Margin.",
+          "This browser link expired. Open it again from NoteToEdit.",
           403,
         );
         const file = handoff.file;

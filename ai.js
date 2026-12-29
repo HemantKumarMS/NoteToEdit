@@ -29,7 +29,7 @@ const commands = {
   ],
 };
 async function runAgent(provider, input) {
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "margin-"));
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "notetoedit-"));
   try {
     return await new Promise((resolve, reject) => {
       const child = execFile(

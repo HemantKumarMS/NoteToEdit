@@ -85,6 +85,8 @@ function cancel() {
   $("draft").hidden = true;
   $("comment").value = "";
   $("toolbar").hidden = true;
+  alignNotes();
+  followReader();
 }
 function okLeave() {
   return !$("comment").value || confirm("Discard this unsaved note?");
@@ -100,7 +102,7 @@ async function start(info) {
   ws = info;
   $("browser").hidden = !ws.browserLaunch;
   doc = null;
-  $("batch").hidden = true;
+  $("batch").hidden = $("notice").hidden = true;
   $("progress").textContent = "";
   cancel();
   $("search").value = "";
@@ -134,6 +136,7 @@ async function openDoc(name, keep = false) {
   $("outline").replaceChildren();
   if (innerWidth <= 1050) $("left").classList.add("collapsed");
   if (innerWidth <= 760) $("right").classList.add("collapsed");
+  if (!keep) rail.scrollTop = 0;
   page.className = d.pdf ? "pdf" : "";
   page.innerHTML = d.html;
   diagrams.clear();
@@ -273,10 +276,10 @@ function cards() {
     (t) => !$("filter").value || t.status === $("filter").value,
   );
   $("notes").textContent =
-    "Notes " + doc.threads.filter((t) => t.status !== "resolved").length;
+    "Notes · " + doc.threads.filter((t) => t.status !== "resolved").length;
   const count = doc.threads.filter((t) => t.status === "open").length;
-  $("batch").hidden = !editable() || !count;
-  $("fix").textContent = "Fix all open comments (" + count + ")";
+  $("batch").hidden = $("notice").hidden = !editable() || !count;
+  $("fix").textContent = "✧ Fix all · Codex (" + count + ")";
   if (!rows.length)
     list.append(
       el(
@@ -287,21 +290,27 @@ function cards() {
         "hint",
       ),
     );
-  for (let t of rows
-    .reverse()
-    .sort(
-      (a, b) =>
-        Number(a.status === "resolved") - Number(b.status === "resolved"),
-    )) {
+  rows.sort(
+    (a, b) =>
+      Number(a.status === "resolved") - Number(b.status === "resolved") ||
+      a.offset - b.offset,
+  );
+  for (let t of rows) {
     const resolved = t.status === "resolved";
     let card = el("details", null, "card");
-    card.open = !resolved;
+    card.open = !resolved && !folded.has(t.id);
+    card.addEventListener("toggle", () => {
+      if (!card.isConnected) return;
+      if (card.open) folded.delete(t.id);
+      else folded.add(t.id);
+      alignNotes();
+    });
     const last = t.messages.at(-1);
     const summary = el("summary");
     summary.append(
       el(
         "span",
-        resolved ? "✓ Resolved" : t.status === "review" ? "For review" : "Open",
+        resolved ? "✓ Resolved" : t.status === "review" ? "For review" : "You",
       ),
       el(
         "strong",
@@ -311,15 +320,9 @@ function cards() {
     card.append(summary);
     if (issues.has(t.id)) card.append(el("p", issues.get(t.id), "warn"));
     card.id = "thread-" + t.id;
-    card.append(
-      el(
-        "small",
-        { open: "Open", resolved: "Resolved", review: "For review" }[t.status] +
-          "  ·  " +
-          new Date(t.created).toLocaleDateString(),
-      ),
-    );
-    card.append(button(t.quote, () => focus(t), "quote"));
+    const quote = button(t.quote, () => focus(t), "quote");
+    quote.title = "Go to highlighted passage";
+    card.append(quote);
     if (
       !resolved &&
       (issues.has(t.id) || !ranges.has(t.id) || t.rev !== doc.rev)
@@ -339,8 +342,24 @@ function cards() {
         }),
       );
     for (let m of t.messages) {
-      if (t.messages.length > 1) card.append(el("small", m.author));
-      card.append(el("p", m.text));
+      const message = el(
+        "div",
+        null,
+        m.author === "Reader" ? "message" : "message agent",
+      );
+      if (m.author !== "Reader" || m !== t.messages[0])
+        message.append(
+          el(
+            "b",
+            m.author === "Reader"
+              ? "You"
+              : m.author === "Agent"
+                ? "AI"
+                : m.author,
+          ),
+        );
+      message.append(el("p", m.text));
+      card.append(message);
       if (m.to) card.append(el("del", m.from), el("ins", m.to));
     }
     let controls = el("div", null, "row");
@@ -360,6 +379,16 @@ function cards() {
       ),
     );
     if (resolved) controls.lastElementChild.remove();
+    if (!resolved)
+      controls.append(
+        button("Ask AI", () =>
+          assistant(
+            t,
+            t.messages.map((m) => m.author + ": " + m.text).join("\n"),
+            "Reply",
+          ),
+        ),
+      );
     card.append(controls);
     if (!doc.pdf && doc.history.slice(1).some((v) => v.hash === t.original.rev))
       card.append(button("Changes since note", () => compare(t.original.rev)));
@@ -373,7 +402,47 @@ function cards() {
     }
     list.append(card);
   }
+  alignNotes();
+  followReader();
 }
+
+// Reserve space above each thread to match its passage without overlapping
+// earlier cards. The rail can still scroll independently for long discussions.
+const folded = new Set();
+const rail = $("right"),
+  reader = $("reader");
+function alignNotes() {
+  if (!rail.clientWidth) return;
+  const anchored = innerWidth > 760 && !doc?.pdf && !draft;
+  const list = $("threads");
+  const origin = list.getBoundingClientRect().top + rail.scrollTop;
+  let bottom = origin;
+  const positions = [...list.children].map((card) => {
+    const range = anchored && ranges.get(card.id.slice(7));
+    const target = range
+      ? range.getBoundingClientRect().top + reader.scrollTop - 18
+      : bottom;
+    const gap = Math.max(14, Math.round(target - bottom));
+    bottom += gap + card.offsetHeight;
+    return [card, gap];
+  });
+  for (const [card, gap] of positions) card.style.marginTop = gap + "px";
+  list.style.minHeight =
+    anchored && positions.length
+      ? Math.max(
+          0,
+          reader.scrollHeight - (origin - reader.getBoundingClientRect().top),
+        ) + "px"
+      : "";
+}
+function followReader() {
+  if (innerWidth > 760 && !draft && !doc?.pdf && ranges.size)
+    rail.scrollTop = reader.scrollTop;
+}
+reader.addEventListener("scroll", followReader);
+const layoutObserver = new ResizeObserver(alignNotes);
+layoutObserver.observe(page);
+layoutObserver.observe(rail);
 async function post(data) {
   let name = doc.name;
   let t = await api("comment", data);
@@ -381,8 +450,10 @@ async function post(data) {
   issues.delete(t.id);
   doc.threads = doc.threads.filter((n) => n.id !== t.id).concat(t);
   $("filter").value = "";
+  folded.delete(t.id);
   draw();
   toast("Saved on this computer");
+  return t;
 }
 document.addEventListener("selectionchange", () => {
   let s = getSelection();
@@ -447,20 +518,37 @@ $("cancel").onclick = cancel;
 $("save").onclick = async () => {
   $("save").disabled = true;
   try {
-    await post({
+    const saved = await post({
       ...(reply
         ? { id: reply.id, version: reply.version, action: "reply" }
         : draft),
       text: $("comment").value,
     });
     cancel();
+    if (saved) $("thread-" + saved.id)?.scrollIntoView({ block: "nearest" });
   } finally {
     $("save").disabled = false;
   }
 };
 $("filter").onchange = cards;
 $("search").oninput = files;
-$("library").onclick = () => $("left").classList.toggle("collapsed");
+function theme(dark) {
+  document.documentElement.classList.toggle("dark", dark);
+  $("theme").textContent = dark ? "☀" : "☾";
+  $("theme").ariaLabel = $("theme").title = dark ? "Light mode" : "Dark mode";
+}
+theme(localStorage.appearance === "dark");
+$("theme").onclick = () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  localStorage.appearance = dark ? "dark" : "light";
+  theme(dark);
+};
+if (innerWidth > 1050 && sessionStorage.filesOpen === "true")
+  $("left").classList.remove("collapsed");
+$("library").onclick = () => {
+  const hidden = $("left").classList.toggle("collapsed");
+  if (innerWidth > 1050) sessionStorage.filesOpen = String(!hidden);
+};
 $("notes").onclick = () => $("right").classList.toggle("collapsed");
 $("file").onclick = $("folder").onclick = async (e) => {
   if (okLeave())
@@ -503,15 +591,38 @@ function compare(hash) {
     );
   const match = doc.history.slice(1).find((v) => v.hash === hash);
   if (match) sel.value = String(match.id);
+  const split = el("div", null, "comparison");
+  const toggle = button("Side by side", () => {
+    view.hidden = !view.hidden;
+    split.hidden = !view.hidden;
+    toggle.textContent = view.hidden ? "Inline changes" : "Side by side";
+  });
+  split.hidden = true;
+  sel.ariaLabel = "Previous version";
   sel.onchange = async () => {
-    let parts = await api("diff", { id: Number(sel.value) });
+    const id = Number(sel.value);
+    let parts = await api("diff", { id });
+    if (id !== Number(sel.value)) return;
+    split.replaceChildren();
+    for (const before of [true, false]) {
+      const column = el("section"),
+        text = el("pre");
+      for (const part of parts) {
+        if (before ? part.added : part.removed) continue;
+        text.append(
+          el(part.added ? "ins" : part.removed ? "del" : "span", part.value),
+        );
+      }
+      column.append(el("b", before ? "Before" : "Current"), text);
+      split.append(column);
+    }
     view.replaceChildren(
       ...parts.map((p) =>
         el(p.added ? "ins" : p.removed ? "del" : "span", p.value),
       ),
     );
   };
-  content.append(sel, view);
+  content.append(sel, toggle, view, split);
   if (editable())
     content.append(
       button("Restore selected version", async () => {
@@ -580,7 +691,7 @@ async function connect() {
       ),
       el(
         "p",
-        "Return to the working Margin window. Open the files menu (☰) and choose Open in browser. If that window is gone, restart Margin.",
+        "Return to the working NoteToEdit window. Open the files menu (☰) and choose Open in browser. If that window is gone, restart NoteToEdit.",
       ),
     );
     return;
@@ -601,8 +712,8 @@ const providers = {
   claude: ["Claude Code CLI"],
   copilot: ["GitHub Copilot CLI"],
 };
-let lastProvider = Object.hasOwn(providers, localStorage.marginProvider)
-    ? localStorage.marginProvider
+let lastProvider = Object.hasOwn(providers, localStorage.noteToEditProvider)
+    ? localStorage.noteToEditProvider
     : "openai",
   settings = {},
   requestId = 0;
@@ -714,6 +825,10 @@ function assistant(pick, instruction = "", mode = "Review") {
   const task = options(tasks.map((x) => [x, x]));
   task.value = mode;
   task.id = "task";
+  if (mode === "Reply") {
+    task.add(new Option("Reply in thread", "Reply"));
+    task.value = "Reply";
+  }
   field("Action", task);
   const notes = el("textarea");
   notes.id = "instruction";
@@ -744,6 +859,8 @@ function assistant(pick, instruction = "", mode = "Review") {
   content.append(details);
   function preview() {
     let action = {
+      Reply:
+        "Answer the reader in this discussion in 1–3 sentences. Ask a specific follow-up if needed. Do not edit the document.",
       Review:
         "Give a concise editorial critique with specific suggested changes. Do not edit any files.",
       Rewrite:
@@ -769,7 +886,7 @@ function assistant(pick, instruction = "", mode = "Review") {
   task.onchange = notes.oninput = preview;
   type.onchange = () => {
     if (type.value !== lastProvider)
-      localStorage.marginProvider = lastProvider = type.value;
+      localStorage.noteToEditProvider = lastProvider = type.value;
     let p = type.value,
       cli = providers[p].length === 1;
     ml.hidden = kl.hidden = cli;
@@ -818,7 +935,7 @@ function assistant(pick, instruction = "", mode = "Review") {
     async () => {
       preview();
       const provider = (lastProvider = type.value);
-      localStorage.marginProvider = provider;
+      localStorage.noteToEditProvider = provider;
       const cfg = (settings[provider] = {
         model: model.value.trim(),
         key: key.value.trim(),
@@ -835,7 +952,17 @@ function assistant(pick, instruction = "", mode = "Review") {
         });
         if (serial !== requestId || !modal.open || !content.contains(send))
           return;
-        result(answer, action, pick, passage);
+        if (action === "Reply") {
+          await post({
+            id: pick.id,
+            version: pick.version,
+            action: "reply",
+            agent: true,
+            text: answer,
+          });
+          modal.close();
+          $("thread-" + pick.id)?.scrollIntoView({ block: "nearest" });
+        } else result(answer, action, pick, passage);
       } catch (e) {
         state.textContent = e.message;
         state.className = "warn";
@@ -871,6 +998,7 @@ function result(answer, action, pick, passage) {
   }
   const output = el("textarea");
   output.value = value;
+  output.readOnly = true;
   output.rows = 9;
   content.append(
     output,
@@ -969,7 +1097,9 @@ page.addEventListener("click", (e) => {
       continue;
     $("right").classList.remove("collapsed");
     $("filter").value = "";
+    folded.delete(id);
     cards();
+    $("thread-" + id).open = true;
     CSS.highlights.set("focused", new Highlight(r));
     $("thread-" + id)?.scrollIntoView({ block: "nearest" });
     break;
@@ -1013,8 +1143,9 @@ $("fix").onclick = async () => {
   } finally {
     fixing = false;
     locked.forEach((b) => (b.disabled = false));
+    if (progress.textContent) $("right").scrollTop = 0;
     $("fix").textContent =
-      "Fix all open comments (" +
+      "✧ Fix all · Codex (" +
       doc.threads.filter((t) => t.status === "open").length +
       ")";
   }

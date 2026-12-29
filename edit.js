@@ -46,7 +46,7 @@ export function change(w, q) {
           version: t.version + 1,
         });
         t.messages.push({
-          author: "Margin",
+          author: "NoteToEdit",
           text: "Reopened after restoring the previous draft.",
           at: Date.now(),
         });

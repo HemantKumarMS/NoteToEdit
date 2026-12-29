@@ -89,6 +89,24 @@ test("reader, notes, revisions and PDF", async (t) => {
   await page.fill("#comment", "Add a color");
   await page.click("#save");
   await page.getByText("Add a color").waitFor();
+  await page.click(".card summary");
+  await page.waitForSelector(".card:not([open])");
+  await page.click(".card summary");
+  await page.click(".card .row button:last-child");
+  assert.equal(await page.inputValue("#task"), "Reply");
+  await page.getByRole("button", { name: "Send request" }).click();
+  await page
+    .locator(".agent p")
+    .getByText("It was a bright blue evening.")
+    .waitFor();
+  assert.match(
+    fs.readFileSync(tmp + "/Welcome.md", "utf8"),
+    /On a clear evening/,
+  );
+  await page.click("#theme");
+  await page.reload();
+  await page.waitForSelector("html.dark .agent p");
+  await page.click("#theme");
   if (process.env.REVIEW_SHOT)
     await page.screenshot({ path: process.env.REVIEW_SHOT });
   await page.getByText("Resolve", { exact: true }).click();
@@ -99,6 +117,9 @@ test("reader, notes, revisions and PDF", async (t) => {
   await page.getByText("Another sentence").waitFor();
   await page.click("#history");
   await page.waitForSelector("ins");
+  await page.getByText("Side by side").click();
+  await page.waitForSelector(".comparison ins");
+  assert.equal(await page.locator(".comparison pre").count(), 2);
   await page.click("#close");
   await page.getByRole("button", { name: "Suggest edit" }).click();
   await page.getByRole("button", { name: "Send request" }).click();
@@ -108,7 +129,11 @@ test("reader, notes, revisions and PDF", async (t) => {
   await page.fill("#comment", "Try again");
   await page.click("#save");
   await page.locator(".card p").getByText("Try again").waitFor();
-  await page.getByRole("button", { name: "Suggest edit" }).first().click();
+  await page
+    .locator(".card")
+    .filter({ hasText: "Try again" })
+    .getByRole("button", { name: "Suggest edit" })
+    .click();
   await page.getByRole("button", { name: "Send request" }).click();
   await page.getByText("Apply to file").waitFor();
   assert.ok(
@@ -143,6 +168,7 @@ test("reader, notes, revisions and PDF", async (t) => {
     /Location \| A familiar landmark/,
   );
   await page.click("#close");
+  await page.click("#library");
   await page.getByText("site.html").click();
   await page.waitForSelector('article h1:text("Website")');
   await page.getByText("book.txt").click();
@@ -196,6 +222,7 @@ test("a separate browser receives the active file once without sharing the sessi
   first.setDefaultTimeout(5000);
   second.setDefaultTimeout(5000);
   await first.goto(url);
+  await first.click("#library");
   await first.getByText("b.md", { exact: true }).click();
   await first.getByRole("heading", { name: "Second" }).waitFor();
   await second.goto(first.url());

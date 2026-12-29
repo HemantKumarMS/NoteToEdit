@@ -7,7 +7,7 @@ import { Workspace } from "../workspace.js";
 import { fixAll, versions } from "../batch.js";
 import { parseDocument, DomUtils } from "htmlparser2";
 function setup(t, source, quotes) {
-  let dir = fs.mkdtempSync(os.tmpdir() + "/margin-batch-");
+  let dir = fs.mkdtempSync(os.tmpdir() + "/notetoedit-batch-");
   let file = "guide.md",
     path = dir + "/" + file;
   fs.writeFileSync(path, source);

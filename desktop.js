@@ -8,7 +8,7 @@ const sample = path.join(
   "examples",
   "Welcome.md",
 );
-app.setName("Margin");
+app.setName("NoteToEdit");
 app
   .whenReady()
   .then(async () => {
@@ -22,7 +22,7 @@ app
       minWidth: 600,
       minHeight: 480,
       show: false,
-      title: "Margin",
+      title: "NoteToEdit",
       autoHideMenuBar: true,
       webPreferences: {
         sandbox: true,
@@ -55,7 +55,7 @@ app
       app.quit();
     });
     await win.loadURL(url);
-    if (process.env.MARGIN_SMOKE === "1") {
+    if (process.env.NOTETOEDIT_SMOKE === "1") {
       const ok = await win.webContents.executeJavaScript(`new Promise(resolve=>{
  let tries=0
  let t=setInterval(()=>{if(document.querySelector('article h1')&&document.querySelector('#ai')){clearInterval(t);resolve(true)}

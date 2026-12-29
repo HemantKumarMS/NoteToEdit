@@ -62,6 +62,7 @@ test("reader, notes, revisions and PDF", async (t) => {
   await page.reload();
   await page.getByText("Make this more vivid.").waitFor();
   await page.click("#ai");
+  await page.selectOption("#provider", "codex");
   await page.getByText("Include 1 open notes").click();
   await page.getByText("Use a chat app without a key").click();
   assert.ok(
@@ -116,6 +117,23 @@ test("reader, notes, revisions and PDF", async (t) => {
     .locator("article")
     .getByText("On a clear evening", { exact: false })
     .waitFor();
+  await page.reload();
+  await page.waitForSelector("article td");
+  await select("article td");
+  await page.fill("#comment", "Add one row");
+  await page.click("#save");
+  await page.getByText("Add one row").waitFor();
+  await page
+    .locator(".card")
+    .filter({ hasText: "Add one row" })
+    .getByText("Suggest edit")
+    .click();
+  assert.equal(await page.locator("#provider").inputValue(), "codex");
+  assert.match(
+    await page.locator("#content details pre").textContent(),
+    /Location \| A familiar landmark/,
+  );
+  await page.click("#close");
   await page.getByText("site.html").click();
   await page.waitForSelector('article h1:text("Website")');
   await page.getByText("book.txt").click();

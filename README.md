@@ -1,17 +1,10 @@
 # NoteToEdit
 
-![NoteToEdit animation showing a reader asking for an example and AI revising the selected sentence](docs/review.svg)
+![A reader asks for an example. Codex adds a landmark to the sentence and resolves the note.](docs/review.svg)
 
-**Review a draft without switching between the document and a chat window.** Highlight a passage, leave a note and keep reading. When you’re ready, ask Codex to apply the open notes in one pass. Each completed thread shows what changed and keeps the original wording.
+**Turn comments into edits without leaving your draft.** Review local Markdown, text, HTML and PDF files. Ask your AI about a passage, or let Codex apply a batch of notes to Markdown and plain text. Compare the result with the original and undo changes from History.
 
 [Quick start](#quick-start) · [Try a review](#try-a-review) · [AI connections](#choose-your-ai) · [CLI and storage](docs/guide.md) · [Apache 2.0](LICENSE)
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/dark.png">
-  <img alt="NoteToEdit showing a field guide with two highlighted passages and an AI reply beside the first one" src="docs/reader.png" width="100%">
-</picture>
-
-*The sample field guide with two example discussions. [Light view](docs/reader.png) · [Dark view](docs/dark.png)*
 
 ## Quick start
 
@@ -42,6 +35,13 @@ node app.js "/path/to/your/book"
 5. **Check the result.** Expand a resolved thread for its summary and original wording. Open **History → Side by side** to compare versions. Restoring the snapshot immediately before a batch also reopens the notes it resolved.
 
 A stale document or a changed set of notes stops the batch. Ambiguous and overlapping selections stay open. For a Markdown table, the request can include the entire source row. Check the resulting text before publishing your draft.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/dark.png">
+  <img alt="NoteToEdit showing a field guide with two highlighted passages and an AI reply beside the first one" src="docs/reader.png" width="100%">
+</picture>
+
+*The sample field guide with two example discussions. [Light view](docs/reader.png) · [Dark view](docs/dark.png)*
 
 ## Choose your AI
 
